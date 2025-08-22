@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Finding a Point</title>
+	<style>
+		body { font-family: sans-serif; text-align: center; }
+		#graph {
+			border: 1px solid #333;
+			background: #fafafa;
+			margin: 20px auto;
+			display: block;
+		}
+		#controls { margin: 10px; }
+		#feedback { margin: 10px; font-weight: bold; }
+	</style>
+</head>
+<body>
+	<h2>Move the point to the target coordinate!</h2>
+	<div id="controls">
+		Target coordinate: <span id="target"></span>
+		<button id="newTarget">New Coordinate</button>
+		<button id="submit">Submit</button>
+	</div>
+	<canvas id="graph" width="440" height="440"></canvas>
+	<div id="feedback"></div>
+	<script>
+	// Graph settings
+	const size = 440;
+	const range = 10;
+	const step = size / (2 * range + 1);
+	const canvas = document.getElementById('graph');
+	const ctx = canvas.getContext('2d');
+
+	let point = { x: 0, y: 0 };
+	let dragging = false;
+	let target = randomCoord();
+
+	let showTarget = false;
+	function drawGrid() {
+		ctx.clearRect(0, 0, size, size);
+		ctx.save();
+		ctx.translate(size/2, size/2);
+		// Draw grid lines
+		ctx.strokeStyle = '#ccc';
+		for (let i = -range; i <= range; i++) {
+			ctx.beginPath();
+			ctx.moveTo(-size/2, i*step);
+			ctx.lineTo(size/2, i*step);
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.moveTo(i*step, -size/2);
+			ctx.lineTo(i*step, size/2);
+			ctx.stroke();
+		}
+		// Draw axes
+		ctx.strokeStyle = '#333';
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		ctx.moveTo(-size/2, 0);
+		ctx.lineTo(size/2, 0);
+		ctx.moveTo(0, -size/2);
+		ctx.lineTo(0, size/2);
+		ctx.stroke();
+		ctx.lineWidth = 1;
+		// Draw numbers
+		ctx.fillStyle = '#333';
+		ctx.font = '12px sans-serif';
+		for (let i = -range; i <= range; i++) {
+			if (i !== 0) {
+				ctx.fillText(i, i*step-7, 15);
+				ctx.fillText(i, 5, -i*step+5);
+			}
+		}
+		// Draw target (only if showTarget is true)
+		if (showTarget) {
+			ctx.fillStyle = 'red';
+			ctx.beginPath();
+			ctx.arc(target.x*step, -target.y*step, 7, 0, 2*Math.PI);
+			ctx.fill();
+		}
+		ctx.restore();
+	}
+
+	function drawPoint() {
+		ctx.save();
+		ctx.translate(size/2, size/2);
+		ctx.fillStyle = 'blue';
+		ctx.beginPath();
+		ctx.arc(point.x*step, -point.y*step, 10, 0, 2*Math.PI);
+		ctx.fill();
+		ctx.strokeStyle = '#222';
+		ctx.stroke();
+		ctx.restore();
+	}
+
+	function render() {
+		drawGrid();
+		drawPoint();
+	}
+
+	function randomCoord() {
+		let x = Math.floor(Math.random()*21)-10;
+		let y = Math.floor(Math.random()*21)-10;
+		return {x, y};
+	}
+
+	function updateTarget() {
+		target = randomCoord();
+		// Avoid target at origin
+		if (target.x === 0 && target.y === 0) target = randomCoord();
+		document.getElementById('target').textContent = `(${target.x}, ${target.y})`;
+		document.getElementById('feedback').textContent = '';
+		point = {x: 0, y: 0};
+		showTarget = false;
+		render();
+	}
+
+	canvas.addEventListener('mousedown', function(e) {
+		const {x, y} = getMouseCoord(e);
+		if (Math.abs(x-point.x) <= 0.5 && Math.abs(y-point.y) <= 0.5) {
+			dragging = true;
+		}
+	});
+	canvas.addEventListener('mousemove', function(e) {
+		if (dragging) {
+			let {x, y} = getMouseCoord(e);
+			// Snap to nearest integer
+			x = Math.round(x);
+			y = Math.round(y);
+			// Clamp to range
+			x = Math.max(-range, Math.min(range, x));
+			y = Math.max(-range, Math.min(range, y));
+			point = {x, y};
+			render();
+		}
+	});
+	canvas.addEventListener('mouseup', function() { dragging = false; });
+	canvas.addEventListener('mouseleave', function() { dragging = false; });
+
+	function getMouseCoord(e) {
+		const rect = canvas.getBoundingClientRect();
+		const mx = e.clientX - rect.left - size/2;
+		const my = e.clientY - rect.top - size/2;
+		return {
+			x: Math.round(mx/step),
+			y: -Math.round(my/step)
+		};
+	}
+
+	document.getElementById('submit').onclick = function() {
+		showTarget = true;
+		render();
+		if (point.x === target.x && point.y === target.y) {
+			document.getElementById('feedback').textContent = 'Correct! 🎉';
+		} else {
+			document.getElementById('feedback').textContent = 'Incorrect, try again.';
+		}
+	};
+	document.getElementById('newTarget').onclick = updateTarget;
+
+	updateTarget();
+	</script>
+</body>
+</html>
